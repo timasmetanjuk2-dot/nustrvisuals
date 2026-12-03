@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NustrVisual — Лаунчер Fabric и 3D Визуалы</title>
+  <style>
+    :root {
+      --bg-0: #030712;
+      --bg-1: #081229;
+      --lime: #a3e635;
+      --cyan: #22d3ee;
+      --glass: rgba(10, 19, 42, 0.78);
+      --line: rgba(148, 163, 184, 0.18);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 15% 15%, rgba(163, 230, 53, 0.14), transparent 40%),
+        radial-gradient(circle at 85% 20%, rgba(34, 211, 238, 0.16), transparent 42%),
+        radial-gradient(circle at 50% 90%, rgba(59, 130, 246, 0.18), transparent 48%),
+        linear-gradient(145deg, var(--bg-0) 0%, var(--bg-1) 55%, #040a1a 100%);
+      overflow-x: hidden;
+    }
+
+    .grid-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        linear-gradient(rgba(163, 230, 53, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(34, 211, 238, 0.04) 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask-image: radial-gradient(circle at center, rgba(0, 0, 0, 0.85) 35%, transparent 90%);
+    }
+
+    .glow-orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(120px);
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.35;
+    }
+
+    .orb-1 {
+      width: 420px;
+      height: 420px;
+      background: #65a30d;
+      top: -120px;
+      left: -100px;
+    }
+
+    .orb-2 {
+      width: 460px;
+      height: 460px;
+      background: #0891b2;
+      bottom: -140px;
+      right: -120px;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(18px);
+      background: rgba(4, 8, 20, 0.82);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .nav {
+      min-height: 68px;
+      padding: 10px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text);
+    }
+
+    .logo-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 13px;
+      color: #051104;
+      background: linear-gradient(135deg, var(--lime), var(--cyan));
+    }
+
+    .logo-text {
+      font-size: 17px;
+      font-weight: 900;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .nav-link {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 8px 10px;
+    }
+
+    .nav-link:hover {
+      color: var(--text);
+    }
+
+    .btn-ghost {
+      padding: 9px 14px;
+      border-radius: 11px;
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      background: rgba(34, 211, 238, 0.08);
+      color: var(--cyan);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-ghost:hover {
+      background: rgba(34, 211, 238, 0.16);
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 13px 22px;
+      border-radius: 13px;
+      border: none;
+      text-decoration: none;
+      font-size: 15px;
+      font-weight: 900;
+      color: #051104;
+      background: linear-gradient(90deg, var(--lime), #bef264, var(--cyan));
+      box-shadow: 0 12px 28px rgba(163, 230, 53, 0.24);
+      cursor: pointer;
+    }
+
+    .hero {
+      padding: 46px 0 32px;
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 28px;
+      align-items: center;
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(163, 230, 53, 0.38);
+      background: rgba(163, 230, 53, 0.09);
+      color: var(--lime);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.7px;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      font-size: clamp(30px, 5vw, 48px);
+      font-weight: 900;
+      line-height: 1.1;
+      margin-bottom: 14px;
+    }
+
+    .gradient-word {
+      background: linear-gradient(90deg, var(--lime), var(--cyan));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-desc {
+      font-size: 15px;
+      line-height: 1.58;
+      color: var(--muted);
+      margin-bottom: 22px;
+    }
+
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 13px 18px;
+      border-radius: 13px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .preview-card {
+      border-radius: 20px;
+      padding: 16px;
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+      border: 1px solid rgba(34, 211, 238, 0.28);
+    }
+
+    .preview-wrap {
+      position: relative;
+      height: 240px;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background: radial-gradient(circle at 50% 35%, #11224a, #040814 85%);
+      touch-action: none;
+    }
+
+    #hero3d {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .canvas-hint {
+      position: absolute;
+      left: 10px;
+      bottom: 10px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(4, 8, 20, 0.82);
+      border: 1px solid rgba(163, 230, 53, 0.35);
+      color: var(--lime);
+      font-size: 11px;
+      font-weight: 700;
+      pointer-events: none;
+    }
+
+    .section {
+      padding: 32px 0;
+    }
+
+    .section-title {
+      font-size: 24px;
+      font-weight: 900;
+      margin-bottom: 6px;
+    }
+
+    .section-sub {
+      color: var(--muted);
+      font-size: 14px;
+      margin-bottom: 20px;
+    }
+
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .plan-card {
+      padding: 22px;
+      border-radius: 18px;
+      background: var(--glass);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .plan-card.popular {
+      border-color: rgba(163, 230, 53, 0.55);
+      box-shadow: 0 14px 34px rgba(163, 230, 53, 0.12);
+    }
+
+    .plan-tag {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--cyan);
+      text-transform: uppercase;
+    }
+
+    .plan-card.popular .plan-tag {
+      color: var(--lime);
+    }
+
+    .plan-name {
+      font-size: 19px;
+      font-weight: 800;
+    }
+
+    .plan-price {
+      font-size: 28px;
+      font-weight: 900;
+    }
+
+    .plan-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 13px;
+      color: #cbd5e1;
+      margin-bottom: 6px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(2, 6, 18, 0.78);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 420px;
+      padding: 22px;
+      border-radius: 18px;
+      background: #09132b;
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .field input, .field select {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: #040814;
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    .btn-cancel {
+      padding: 11px 14px;
+      border-radius: 11px;
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--muted);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .status-msg {
+      font-size: 13px;
+      color: var(--lime);
+      min-height: 18px;
+    }
+
+    footer {
+      margin-top: 32px;
+      padding: 20px 0;
+      border-top: 1px solid var(--line);
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 860px) {
+      .hero, .pricing-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="grid-overlay"></div>
+  <div class="glow-orb orb-1"></div>
+  <div class="glow-orb orb-2"></div>
+
+  <header>
+    <div class="container nav">
+      <a href="#" class="logo">
+        <div class="logo-badge">NV</div>
+        <span class="logo-text">NustrVisual</span>
+      </a>
+      <div class="nav-actions">
+        <a href="#pricing" class="nav-link">Тарифы</a>
+        <button id="shareBtn" type="button" class="btn-ghost">Поделиться ссылкой</button>
+        <a href="./downloads/NustrVisual.exe" download="NustrVisual.exe" class="btn-primary" style="padding:9px 15px; font-size:13px;">Скачать .EXE</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div>
+        <div class="pill">FABRIC 1.21.4 + 3D ВИЗУАЛЫ</div>
+        <h1>Лаунчер <span class="gradient-word">NustrVisual</span> для ПК и друзей</h1>
+        <p class="hero-desc">
+          Быстрый запуск Minecraft Fabric, автоподбор Java, каталог модов, 3D-превью визуалов и удобные тарифы. Открой сайт с телефона или отправь ссылку друзьям.
+        </p>
+        <div class="cta-row">
+          <button id="heroBuyBtn" type="button" class="btn-primary">Купить доступ / Тариф</button>
+          <a href="./downloads/NustrVisual.exe" download="NustrVisual.exe" class="btn-secondary">⬇ Скачать NustrVisual.exe</a>
+        </div>
+      </div>
+
+      <div class="preview-card">
+        <div class="preview-wrap">
+          <canvas id="hero3d"></canvas>
+          <div class="canvas-hint">Тяни пальцем или мышью для обзора 3D</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pricing" class="section">
+      <h2 class="section-title">Тарифы и доступ</h2>
+      <p class="section-sub">Выбери подходящий вариант и оформи заявку прямо на странице.</p>
+
+      <div class="pricing-grid">
+        <div class="plan-card">
+          <span class="plan-tag">Старт</span>
+          <div class="plan-name">Базовый</div>
+          <div class="plan-price">199 ₽</div>
+          <ul class="plan-list">
+            <li>• Лаунчер NustrVisual (Fabric 1.21.4 / 1.20.1)</li>
+            <li>• Базовый набор визуальных эффектов</li>
+            <li>• Быстрый доступ к каталогу модов</li>
+          </ul>
+          <button type="button" class="btn-secondary buy-plan-btn" data-plan="Базовый — 199 ₽">Выбрать тариф</button>
+        </div>
+
+        <div class="plan-card popular">
+          <span class="plan-tag">Популярный</span>
+          <div class="plan-name">Nustr Pro</div>
+          <div class="plan-price">399 ₽</div>
+          <ul class="plan-list">
+            <li>• Все функции базового тарифа</li>
+            <li>• Полный набор 3D-визуалов и настроек</li>
+            <li>• Обновления конфигов и помощь при запуске</li>
+          </ul>
+          <button type="button" class="btn-primary buy-plan-btn" data-plan="Nustr Pro — 399 ₽">Купить Nustr Pro</button>
+        </div>
+
+        <div class="plan-card">
+          <span class="plan-tag">Для команды</span>
+          <div class="plan-name">Squad / Друзья</div>
+          <div class="plan-price">699 ₽</div>
+          <ul class="plan-list">
+            <li>• Доступ сразу для компании друзей</li>
+            <li>• Готовые пресеты под разные сборки</li>
+            <li>• Приоритетная поддержка</li>
+          </ul>
+          <button type="button" class="btn-secondary buy-plan-btn" data-plan="Squad / Друзья — 699 ₽">Выбрать Squad</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="orderModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-box">
+      <h3 style="font-size:18px; font-weight:800;">Оформление заказа</h3>
+      <div class="field">
+        <label for="planSelect">Выбранный тариф</label>
+        <select id="planSelect">
+          <option value="Базовый — 199 ₽">Базовый — 199 ₽</option>
+          <option value="Nustr Pro — 399 ₽" selected>Nustr Pro — 399 ₽</option>
+          <option value="Squad / Друзья — 699 ₽">Squad / Друзья — 699 ₽</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="buyerNick">Никнейм или контакт (Telegram / Discord)</label>
+        <input id="buyerNick" type="text" placeholder="Например: @username или NustrPlayer" />
+      </div>
+      <div id="orderStatus" class="status-msg"></div>
+      <div class="modal-actions">
+        <button id="confirmOrderBtn" type="button" class="btn-primary" style="flex:1;">Подтвердить заявку</button>
+        <button id="closeModalBtn" type="button" class="btn-cancel">Закрыть</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <div class="container">NustrVisual © 2026 — Сайт работает на ПК и телефонах</div>
+  </footer>
+
+  <script>
+    (function () {
+      const shareBtn = document.getElementById('shareBtn');
+      shareBtn.addEventListener('click', async () => {
+        const url = window.location.href;
+        try {
+          if (navigator.share) {
+            await navigator.share({ title: 'NustrVisual', url });
+            return;
+          }
+        } catch (_) {}
+        try {
+          await navigator.clipboard.writeText(url);
+          shareBtn.textContent = 'Ссылка скопирована!';
+          setTimeout(() => { shareBtn.textContent = 'Поделиться ссылкой'; }, 2000);
+        } catch (_) {
+          prompt('Скопируй ссылку для друзей:', url);
+        }
+      });
+
+      const modal = document.getElementById('orderModal');
+      const planSelect = document.getElementById('planSelect');
+      const orderStatus = document.getElementById('orderStatus');
+
+      function openOrderModal(planName) {
+        if (planName) planSelect.value = planName;
+        orderStatus.textContent = '';
+        modal.classList.add('open');
+      }
+
+      document.getElementById('heroBuyBtn').addEventListener('click', () => openOrderModal('Nustr Pro — 399 ₽'));
+      document.querySelectorAll('.buy-plan-btn').forEach((btn) => {
+        btn.addEventListener('click', () => openOrderModal(btn.dataset.plan));
+      });
+      document.getElementById('closeModalBtn').addEventListener('click', () => modal.classList.remove('open'));
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) modal.classList.remove('open');
+      });
+
+      document.getElementById('confirmOrderBtn').addEventListener('click', () => {
+        const contact = document.getElementById('buyerNick').value.trim();
+        if (!contact) {
+          orderStatus.textContent = 'Укажи ник или контакт для связи.';
+          return;
+        }
+        orderStatus.textContent = `Заявка на «${planSelect.value}» (${contact}) оформлена!`;
+      });
+
+      const canvas = document.getElementById('hero3d');
+      const ctx = canvas.getContext('2d');
+      let yaw = 0.65;
+      let pitch = 0.35;
+      let dragging = false;
+      let lastX = 0;
+      let lastY = 0;
+
+      function resize() {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      window.addEventListener('resize', resize);
+      resize();
+
+      canvas.addEventListener('pointerdown', (e) => {
+        dragging = true;
+        lastX = e.clientX;
+        lastY = e.clientY;
+      });
+      window.addEventListener('pointerup', () => { dragging = false; });
+      window.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        yaw += (e.clientX - lastX) * 0.01;
+        pitch = Math.max(-0.2, Math.min(1.15, pitch + (e.clientY - lastY) * 0.008));
+        lastX = e.clientX;
+        lastY = e.clientY;
+      });
+
+      function project(x, y, z, w, h) {
+        const cy = Math.cos(yaw), sy = Math.sin(yaw);
+        const cp = Math.cos(pitch), sp = Math.sin(pitch);
+        const rx = x * cy - z * sy;
+        const rz = x * sy + z * cy;
+        const ry = y * cp - rz * sp;
+        const fz = y * sp + rz * cp + 7.2;
+        const scale = (Math.min(w, h) * 0.95) / Math.max(1.5, fz);
+        return { sx: w * 0.5 + rx * scale, sy: h * 0.58 - ry * scale };
+      }
+
+      function drawBox(minX, minY, minZ, maxX, maxY, maxZ, w, h, color) {
+        const pts = [
+          [minX, minY, minZ], [maxX, minY, minZ],
+          [maxX, maxY, minZ], [minX, maxY, minZ],
+          [minX, minY, maxZ], [maxX, minY, maxZ],
+          [maxX, maxY, maxZ], [minX, maxY, maxZ]
+        ].map(([x, y, z]) => project(x, y, z, w, h));
+
+        const edges = [
+          [0,1],[1,2],[2,3],[3,0],
+          [4,5],[5,6],[6,7],[7,4],
+          [0,4],[1,5],[2,6],[3,7]
+        ];
+
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (const [a, b] of edges) {
+          ctx.moveTo(pts[a].sx, pts[a].sy);
+          ctx.lineTo(pts[b].sx, pts[b].sy);
+        }
+        ctx.stroke();
+      }
+
+      function loop(t) {
+        if (!dragging) yaw += 0.004;
+        const rect = canvas.getBoundingClientRect();
+        const w = rect.width || 360;
+        const h = rect.height || 240;
+        ctx.clearRect(0, 0, w, h);
+
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+        ctx.lineWidth = 1;
+        for (let g = -3; g <= 3; g++) {
+          const a = project(g, 0, -3, w, h), b = project(g, 0, 3, w, h);
+          ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke();
+          const c = project(-3, 0, g, w, h), d = project(3, 0, g, w, h);
+          ctx.beginPath(); ctx.moveTo(c.sx, c.sy); ctx.lineTo(d.sx, d.sy); ctx.stroke();
+        }
+
+        const bob = Math.sin(t * 0.003) * 0.12;
+        drawBox(-0.45, bob, -0.45, 0.45, 1.65 + bob, 0.45, w, h, '#22d3ee');
+
+        ctx.strokeStyle = '#a3e635';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        for (let i = 0; i <= 24; i++) {
+          const u = i / 24;
+          const p = project(-1.6 + u * 3.2, 0.4 + Math.sin(u * Math.PI) * 1.35, -1.2 + u * 2.2, w, h);
+          if (i === 0) ctx.moveTo(p.sx, p.sy);
+          else ctx.lineTo(p.sx, p.sy);
+        }
+        ctx.stroke();
+
+        requestAnimationFrame(loop);
+      }
+
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
